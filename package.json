@@ -1,6 +1,6 @@
 {
   "name": "dnd4e-party-sheet",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "private": true,
   "dnd4eSystem": {
     "repository": "https://github.com/EndlesNights/dnd4eBeta.git",
