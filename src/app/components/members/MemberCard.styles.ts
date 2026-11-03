@@ -1,5 +1,6 @@
 import styled from "styled-components";
 import { textOnLightSurface } from "../../../styles/contrast.js";
+import { ICON_GAP, ICON_SIZE, NAME_MIN_WIDTH, ROW_GAP } from "./iconRow.js";
 
 /** Figma "Hero Overview" (440:782): translucent wash over the parchment panel. */
 export const MemberCard = styled.article.attrs({ className: "party-member-card" })`
@@ -58,11 +59,13 @@ export const TopRow = styled.div`
   flex-direction: row;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: ${ROW_GAP}px;
 `;
 
+/** Takes whatever the icon row leaves; the row is budgeted (iconRow.ts) so this never shrinks away. */
 export const NameBlock = styled.div`
-  min-width: 0;
+  flex: 1 1 0;
+  min-width: min(${NAME_MIN_WIDTH}px, 100%);
 
   h3 {
     font-family: ${({ theme }) => theme.fontFamilyHead};
@@ -83,44 +86,101 @@ export const MemberSubtitle = styled.p`
   color: ${({ theme }) => theme.colourTextOnLight};
 `;
 
-export const BadgeRow = styled.div`
+/** Single, non-wrapping row of icon tiles: senses first, then effects, then the "+N" button. */
+export const IconRow = styled.div.attrs({ className: "member-icon-row" })`
   display: flex;
   flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 10px;
+  gap: ${ICON_GAP}px;
   flex: 0 0 auto;
+`;
 
-  .effects-block {
-    display: flex;
-    gap: 0.25em;
+/** Icon tile shared by senses and active effects. */
+export const EffectIconImg = styled.img`
+  display: block;
+  flex: 0 0 auto;
+  border: none;
+  border-radius: 3px;
+  cursor: help;
+  background-color: ${({ theme }) => theme.colourPcHead};
+  object-fit: contain;
+`;
+
+/** "+N" tile; && outranks Foundry's own ".application button" rules. */
+export const OverflowButton = styled.button`
+  && {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: ${ICON_SIZE}px;
+    height: ${ICON_SIZE}px;
+    padding: 0;
+    margin: 0;
+    border: 1px solid ${({ theme }) => theme.colourPrimary900};
+    border-radius: 3px;
+    background: ${({ theme }) => theme.colourPcHead};
+    box-shadow: ${({ theme }) => theme.shadowElement};
+    color: ${({ theme }) => theme.vitalsGoldLight};
+    font-family: ${({ theme }) => theme.fontFamily};
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
   }
 
-  .effects-block img {
-    border-radius: 3px;
-    cursor: help;
-    background-color: ${({ theme }) => theme.colourPcHead};
-    object-fit: contain;
+  &&:hover,
+  &&[aria-expanded="true"] {
+    background: ${({ theme }) => theme.colourPrimary100};
+  }
+
+  &&:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colourHeading};
+    outline-offset: 1px;
   }
 `;
 
-/** Outlined sense badge (DARKVISION / LOW-LIGHT). */
-export const SenseBadge = styled.span`
-  display: inline-flex;
+/** Dropdown with the icons that did not fit; portalled to document.body, positioned under the button. */
+export const OverflowPopover = styled.div`
+  position: fixed;
+  z-index: 10000;
+  transform: translateX(-100%);
+  min-width: 180px;
+  max-width: 320px;
+  max-height: 60vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  background: ${({ theme }) => theme.backgroundPanel};
+  border: 1px solid ${({ theme }) => theme.borderCard};
+  border-radius: ${({ theme }) => theme.radiusPanel};
+  box-shadow: ${({ theme }) => theme.shadowCard};
+  font-family: ${({ theme }) => theme.fontFamily};
+  font-size: 13px;
+  color: ${({ theme }) => theme.colourTextOnLight};
+`;
+
+export const OverflowItem = styled.div`
+  display: flex;
   align-items: center;
-  padding: 4px 8px;
-  border: 1px solid ${({ theme }) => theme.colourPrimary900};
-  border-radius: ${({ theme }) => theme.radiusBadge};
-  box-shadow: ${({ theme }) => theme.shadowElement};
-  font-size: 14px;
-  line-height: 1.2;
-  text-transform: uppercase;
+  gap: 8px;
+  padding: 2px 4px;
   white-space: nowrap;
 
-  /* && beats the card's blanket "span, li { color: inherit }" contrast rule */
-  && {
-    color: ${({ theme }) => theme.colourPrimary900};
+  img {
+    flex: 0 0 auto;
+    border: none;
+    border-radius: 3px;
+    background-color: ${({ theme }) => theme.colourPcHead};
+    object-fit: contain;
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 `;
 

@@ -1,8 +1,10 @@
 import type { MemberSummary } from "../../../party/party-data.js";
 import { ActorNameLink } from "../ActorNameLink.js";
+import { useElementSize } from "../chrome/useElementSize.js";
 import { HpSurgeBar } from "./HpSurgeBar.js";
+import { MemberIconRow } from "./MemberIconRow.js";
+import { type IconItem, maxIconSlots } from "./iconRow.js";
 import {
-  BadgeRow,
   BottomRow,
   DefenseCircle,
   DefenseLabel,
@@ -15,7 +17,6 @@ import {
   NameBlock,
   PortraitCol,
   PortraitFrame,
-  SenseBadge,
   SkillChip,
   TopRow,
 } from "./MemberCard.styles.js";
@@ -24,7 +25,19 @@ interface MemberCardProps {
   member: MemberSummary;
 }
 
+/** Vision and other senses first, then active effects. */
+function iconItems(member: MemberSummary): IconItem[] {
+  return [
+    ...member.senses.map((sense) => ({ key: `sense:${sense.key}`, name: sense.label, img: sense.img })),
+    ...member.effects.map((effect, index) => ({ key: `effect:${index}`, name: effect.name, img: effect.img })),
+  ];
+}
+
 export function MemberCard({ member }: MemberCardProps) {
+  const [topRowRef, topRowSize] = useElementSize<HTMLDivElement>();
+  const items = iconItems(member);
+  const slots = maxIconSlots(topRowSize.width);
+
   const defences = [
     { key: "ac", label: "AC", value: member.defences.ac },
     { key: "fort", label: "Fort", value: member.defences.fort },
@@ -42,34 +55,14 @@ export function MemberCard({ member }: MemberCardProps) {
       </PortraitCol>
 
       <InfoCol>
-        <TopRow>
+        <TopRow ref={topRowRef}>
           <NameBlock>
             <ActorNameLink actorId={member.id} variant="heading">
               {member.name}
             </ActorNameLink>
             {member.subtitle ? <MemberSubtitle>{member.subtitle}</MemberSubtitle> : null}
           </NameBlock>
-          {member.senses.length > 0 || member.effects.length > 0 ? (
-            <BadgeRow>
-              {member.effects.length > 0 ? (
-                <div className="effects-block">
-                  {member.effects.map((ef, i) => (
-                    <img
-                      key={`${ef.name}-${i}`}
-                      src={ef.img}
-                      alt=""
-                      width={28}
-                      height={28}
-                      data-tooltip={ef.name}
-                    />
-                  ))}
-                </div>
-              ) : null}
-              {member.senses.map((sense) => (
-                <SenseBadge key={sense}>{sense}</SenseBadge>
-              ))}
-            </BadgeRow>
-          ) : null}
+          {items.length > 0 ? <MemberIconRow items={items} slots={slots} /> : null}
         </TopRow>
 
         <BottomRow>

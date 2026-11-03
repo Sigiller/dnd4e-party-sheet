@@ -1,5 +1,6 @@
 import { TRAINING_TRAINED } from "../constants.js";
 import { getPartyMembers } from "./party-members.js";
+import { type SenseEntry, senseEntries } from "./senses.js";
 import { currencyToGp } from "./wealth.js";
 import {
   type ActorWithLegacyEffects,
@@ -36,7 +37,8 @@ export interface MemberSummary {
   surges: { value: number; max: number };
   subtitle: string;
   defences: { ac: number; fort: number; ref: number; wil: number };
-  senses: string[];
+  /** Basic sight mode first, then other senses; each with tooltip text and a core icon. */
+  senses: SenseEntry[];
   effects: { name: string; img: string }[];
   trainedSkills: { key: string; label: string; total: number }[];
   gp: number;
@@ -58,30 +60,8 @@ function detailsLine(actor: Actor.Implementation): string {
   return parts.join(" / ");
 }
 
-function getSenseLabels(actor: Actor.Implementation): string[] {
-  const senses = getDnd4eSystem(actor).senses;
-  if (!senses) return [];
-
-  const config = CONFIG.DND4E.senses ?? {};
-  const labels: string[] = [];
-
-  for (const [key, sense] of Object.entries(senses.special ?? {})) {
-    const label = config[key]?.label;
-    if (!sense?.value || !label) continue;
-    const range = Number(sense.range);
-    const text = localize(label);
-    labels.push(Number.isFinite(range) && range > 0 ? `${text} ${range}` : text);
-  }
-
-  if (senses.allAround) labels.push(localize("DND4E.SpecialSensesAA"));
-  if (senses.blind) labels.push(localize("DND4E.VisionBlind"));
-
-  for (const part of (senses.custom ?? "").split(";")) {
-    const trimmed = part.trim();
-    if (trimmed) labels.push(trimmed);
-  }
-
-  return labels;
+function getSenseEntries(actor: Actor.Implementation): SenseEntry[] {
+  return senseEntries(getDnd4eSystem(actor).senses, CONFIG.DND4E.senses ?? {}, localize);
 }
 
 async function getEffectIcons(
@@ -145,7 +125,7 @@ function buildMember(
       ref: defences?.ref?.value ?? 0,
       wil: defences?.wil?.value ?? 0,
     },
-    senses: getSenseLabels(actor),
+    senses: getSenseEntries(actor),
     effects,
     trainedSkills,
     gp: currencyToGp(sys.currency ?? {}),

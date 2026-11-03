@@ -17,6 +17,17 @@ export interface Dnd4eActorSkill {
   training?: number;
 }
 
+/**
+ * dnd4e actor senses. Since system 0.9.3 `basic` holds the mutually exclusive sight mode
+ * ("nv" | "lv" | "dv" | "blind") and `special` only the remaining senses.
+ */
+export interface Dnd4eActorSenses {
+  basic?: string;
+  special?: Record<string, { value?: boolean; range?: number | null }>;
+  allAround?: boolean;
+  custom?: string;
+}
+
 export interface Dnd4eActorSystem {
   details?: Dnd4eActorDetails;
   currency?: Record<string, number>;
@@ -25,12 +36,7 @@ export interface Dnd4eActorSystem {
   defences?: Record<string, { value?: number }>;
   encumbrance?: { value?: number; max?: number };
   skills?: Record<string, Dnd4eActorSkill>;
-  senses?: {
-    special?: Record<string, { value?: boolean; range?: number | null }>;
-    allAround?: boolean;
-    blind?: boolean;
-    custom?: string;
-  };
+  senses?: Dnd4eActorSenses;
   languages?: Record<
     string,
     {

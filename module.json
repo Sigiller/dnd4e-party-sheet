@@ -30,7 +30,10 @@
       {
         "id": "dnd4e",
         "type": "system",
-        "compatibility": {}
+        "compatibility": {
+          "minimum": "0.9.3",
+          "verified": "0.9.3"
+        }
       }
     ],
     "recommends": [

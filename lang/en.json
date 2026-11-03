@@ -40,7 +40,8 @@
       "members": {
         "title": "Party Members",
         "openActorSheet": "Open character sheet",
-        "openActorSheetInventory": "Open character sheet (Inventory tab)"
+        "openActorSheetInventory": "Open character sheet (Inventory tab)",
+      "moreIcons": "{count} more"
       },
       "stash": {
         "partyTotal": "Party Total",
