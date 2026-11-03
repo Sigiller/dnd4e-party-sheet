@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { OverflowButton, OverflowItem, OverflowPopover } from "./MemberCard.styles.js";
-import { ICON_SIZE, type IconItem } from "./iconRow.js";
+import { ICON_SIZE, type IconItem, tooltipAttributes } from "./iconRow.js";
 
 interface OverflowMenuProps {
   items: IconItem[];
@@ -95,7 +95,7 @@ export function OverflowMenu({ items, label }: OverflowMenuProps) {
               style={{ top: position.top, left: position.left }}
             >
               {items.map((item) => (
-                <OverflowItem key={item.key} role="menuitem">
+                <OverflowItem key={item.key} role="menuitem" {...tooltipAttributes(item.name, item.tooltip)}>
                   <img src={item.img} alt="" width={ICON_SIZE} height={ICON_SIZE} />
                   <span>{item.name}</span>
                 </OverflowItem>

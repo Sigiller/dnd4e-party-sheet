@@ -27,6 +27,11 @@ declare global {
       spoken: Record<string, string>;
       script: Record<string, string>;
       senses: Record<string, { label?: string }>;
+      def: Record<string, string>;
+      abilities: Record<string, string>;
+      modifiers: Record<string, string>;
+      damageTypes: Record<string, string>;
+      movementTypes: Record<string, { label?: string }>;
       inventoryTypes: Record<string, { label: string }>;
       trainingLevels: Record<number, string>;
     };

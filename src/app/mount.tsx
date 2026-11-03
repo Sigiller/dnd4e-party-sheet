@@ -1,6 +1,7 @@
 import { createRoot, type Root } from "react-dom/client";
 import { ThemeProvider } from "styled-components";
 import { GlobalStyles } from "../styles/GlobalStyles.js";
+import { TooltipStyles } from "../styles/tooltipStyles.js";
 import { FoxInventoryStyles } from "../styles/foxInventoryStyles.js";
 import { partySheetTheme } from "../styles/theme.js";
 import { PartySheetRoot, type PartySheetProps } from "./PartySheetRoot.js";
@@ -16,6 +17,7 @@ export function mountPartySheet(element: HTMLElement, props: PartySheetProps): v
     root.render(
       <ThemeProvider theme={partySheetTheme}>
         <GlobalStyles />
+        <TooltipStyles />
         <FoxInventoryStyles />
         <PartySheetRoot {...props} />
       </ThemeProvider>
@@ -25,6 +27,7 @@ export function mountPartySheet(element: HTMLElement, props: PartySheetProps): v
   root?.render(
     <ThemeProvider theme={partySheetTheme}>
       <GlobalStyles />
+      <TooltipStyles />
       <FoxInventoryStyles />
       <PartySheetRoot {...props} />
     </ThemeProvider>

@@ -1,11 +1,20 @@
-import { TRAINING_TRAINED } from "../constants.js";
+import { MODULE_ID, TRAINING_TRAINED } from "../constants.js";
 import { getPartyMembers } from "./party-members.js";
 import { type SenseEntry, senseEntries } from "./senses.js";
+import { isHiddenEffectName } from "./effect-visibility.js";
+import {
+  type EffectLabels,
+  type EffectLookupTable,
+  type EffectSummary,
+  effectTooltipHtml,
+} from "./effect-tooltip.js";
 import { currencyToGp } from "./wealth.js";
 import {
-  type ActorWithLegacyEffects,
+  getDnd4eEffectExtras,
+  getDnd4eEffectSystem,
   getDnd4eSystem,
   readActorLevel,
+  readItemDescription,
   requireActorId,
 } from "../types/dnd4e.js";
 import { localize } from "../i18n.js";
@@ -39,7 +48,8 @@ export interface MemberSummary {
   defences: { ac: number; fort: number; ref: number; wil: number };
   /** Basic sight mode first, then other senses; each with tooltip text and a core icon. */
   senses: SenseEntry[];
-  effects: { name: string; img: string }[];
+  /** Active effects with the tooltip HTML built by effect-tooltip.ts. */
+  effects: EffectTile[];
   trainedSkills: { key: string; label: string; total: number }[];
   gp: number;
   load: { value: number; max: number };
@@ -64,30 +74,107 @@ function getSenseEntries(actor: Actor.Implementation): SenseEntry[] {
   return senseEntries(getDnd4eSystem(actor).senses, CONFIG.DND4E.senses ?? {}, localize);
 }
 
-async function getEffectIcons(
-  actor: Actor.Implementation
-): Promise<{ name: string; img: string }[]> {
-  const legacy = actor as ActorWithLegacyEffects;
-  let effects: { name: string; img: string }[] = [];
-  if (typeof legacy.allApplicableEffects === "function") {
-    const list = await legacy.allApplicableEffects();
-    effects = Array.from(list as Iterable<{ name: string; img: string }>).map((e) => ({
-      name: e.name,
-      img: e.img || "icons/svg/aura.svg",
-    }));
-  } else if (typeof legacy.getActiveEffects === "function") {
-    effects = legacy.getActiveEffects().map((e: { name: string; img: string }) => ({
-      name: e.name,
-      img: e.img || "icons/svg/aura.svg",
-    }));
-  }
-  return effects;
+export interface EffectTile {
+  name: string;
+  img: string;
+  tooltip: string;
 }
 
-function buildMember(
-  actor: Actor.Implementation,
-  effects: { name: string; img: string }[]
-): MemberSummary {
+const EFFECT_LOOKUP_TABLES: Record<EffectLookupTable, () => Record<string, unknown> | undefined> = {
+  def: () => CONFIG.DND4E.def,
+  skills: () => CONFIG.DND4E.skills,
+  abilities: () => CONFIG.DND4E.abilities,
+  modifiers: () => CONFIG.DND4E.modifiers,
+  damageTypes: () => CONFIG.DND4E.damageTypes,
+  senses: () => CONFIG.DND4E.senses,
+  movement: () => CONFIG.DND4E.movementTypes,
+};
+
+function effectLabels(): EffectLabels {
+  return {
+    text: (id) => localize(`${MODULE_ID}.sheet.members.effectTooltip.${id}`),
+    lookup: (table, id) => {
+      const entry = EFFECT_LOOKUP_TABLES[table]()?.[id];
+      const label = typeof entry === "string" ? entry : (entry as { label?: string } | undefined)?.label;
+      return label ? localize(label) : undefined;
+    },
+  };
+}
+
+interface RollStatics {
+  replaceFormulaData(formula: string, data: object, options?: { missing?: string; warn?: boolean }): string;
+  safeEval(expression: string): unknown;
+}
+
+const PLAIN_NUMBER = /^[-+]?\d+(?:\.\d+)?$/;
+
+/** A change value with the actor's roll data applied, as the system does when it applies the effect. */
+function evaluateChangeValue(value: string, rollData: object): number | null {
+  const raw = value.trim();
+  if (!raw) return null;
+  if (PLAIN_NUMBER.test(raw)) return Number(raw);
+  try {
+    const roll = foundry.dice.Roll as unknown as RollStatics;
+    const result = roll.safeEval(roll.replaceFormulaData(raw, rollData, { missing: "0", warn: false }));
+    return typeof result === "number" && Number.isFinite(result) ? result : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The item an effect comes from: its parent when it is item-owned, else the document its origin names. */
+function effectSourceItem(effect: ActiveEffect.Implementation): Item.Implementation | null {
+  const parent = effect.parent as { documentName?: string } | null;
+  if (parent?.documentName === "Item") return effect.parent as unknown as Item.Implementation;
+  if (!effect.origin) return null;
+  try {
+    const utils = foundry.utils as unknown as { fromUuidSync?: (uuid: string) => unknown };
+    const doc = utils.fromUuidSync?.(effect.origin) as { documentName?: string } | null | undefined;
+    return doc?.documentName === "Item" ? (doc as unknown as Item.Implementation) : null;
+  } catch {
+    return null;
+  }
+}
+
+function summarizeEffect(effect: ActiveEffect.Implementation, rollData: object, labels: EffectLabels): EffectTile {
+  const system = getDnd4eEffectSystem(effect);
+  const extras = getDnd4eEffectExtras(effect);
+  const source = effectSourceItem(effect);
+
+  const summary: EffectSummary = {
+    name: effect.name,
+    disabled: Boolean(effect.disabled),
+    description: effect.description || "",
+    sourceName: source?.name ?? "",
+    sourceDescription: source ? readItemDescription(source) : "",
+    changes: effect.changes.map((change) => {
+      const value = String(change.value ?? "");
+      return { key: change.key, mode: Number(change.mode), value, evaluated: evaluateChangeValue(value, rollData) };
+    }),
+    dots: (system.dots ?? []).map((dot) => ({
+      amount: String(dot.amount ?? ""),
+      types: Array.from(dot.types ?? []).map((type) => labels.lookup("damageTypes", type) ?? type),
+    })),
+    duration: system.durationType ? (extras.duration?.label ?? "") : "",
+    keywords: extras.keywords?.string ?? "",
+  };
+
+  return {
+    name: effect.name,
+    img: effect.img || "icons/svg/aura.svg",
+    tooltip: effectTooltipHtml(summary, labels),
+  };
+}
+
+function collectEffects(actor: Actor.Implementation): EffectTile[] {
+  const labels = effectLabels();
+  const rollData = actor.getRollData() as object;
+  return Array.from(actor.allApplicableEffects())
+    .filter((effect) => !isHiddenEffectName(effect.name))
+    .map((effect) => summarizeEffect(effect, rollData, labels));
+}
+
+function buildMember(actor: Actor.Implementation, effects: EffectTile[]): MemberSummary {
   const sys = getDnd4eSystem(actor);
   const attrs = sys.attributes as { hp?: { value: number; max: number } } | undefined;
   const details = sys.details as { surges?: { value: number; max: number } } | undefined;
@@ -251,8 +338,7 @@ export async function buildPartySnapshot(partyFolderId: string): Promise<PartySn
   const members: MemberSummary[] = [];
 
   for (const actor of actors) {
-    const effects = await getEffectIcons(actor);
-    members.push(buildMember(actor, effects));
+    members.push(buildMember(actor, collectEffects(actor)));
   }
 
   const levels = actors.map((a) => readActorLevel(a));

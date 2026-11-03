@@ -18,7 +18,7 @@ export function MemberIconRow({ items, slots }: MemberIconRowProps) {
   return (
     <IconRow>
       {visible.map((item) => (
-        <EffectIcon key={item.key} src={item.img} name={item.name} />
+        <EffectIcon key={item.key} src={item.img} name={item.name} tooltip={item.tooltip} />
       ))}
       {hidden.length > 0 ? (
         <OverflowMenu

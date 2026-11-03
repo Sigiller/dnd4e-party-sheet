@@ -2,6 +2,7 @@
  * Geometry of the member card icon row (senses + active effects beside the name).
  * Pure functions so the fit rule is unit-tested without a DOM.
  */
+import { TOOLTIP_CLASS } from "../../../constants.js";
 
 /** Icon tile size in px (senses and effects alike). */
 export const ICON_SIZE = 28;
@@ -20,6 +21,13 @@ export interface IconItem {
   key: string;
   name: string;
   img: string;
+  /** Tooltip HTML (an effect's details); the name is shown as plain text when absent. */
+  tooltip?: string;
+}
+
+/** Foundry tooltip attributes for a tile or dropdown row: HTML details when present, else the plain name. */
+export function tooltipAttributes(name: string, tooltip?: string): Record<string, string> {
+  return tooltip ? { "data-tooltip-html": tooltip, "data-tooltip-class": TOOLTIP_CLASS } : { "data-tooltip-text": name };
 }
 
 /** Width reserved for the name block in a row of the given width. */

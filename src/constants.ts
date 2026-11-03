@@ -16,3 +16,6 @@ export interface StashActorFlags {
 export const STASH_ACTOR_NAME = "Party Stash";
 
 export const TRAINING_TRAINED = 5;
+
+/** CSS class Foundry adds to #tooltip for member card tiles (styled in styles/tooltipStyles.ts). */
+export const TOOLTIP_CLASS = "dnd4e-party-sheet-tooltip";

@@ -29,7 +29,12 @@ interface MemberCardProps {
 function iconItems(member: MemberSummary): IconItem[] {
   return [
     ...member.senses.map((sense) => ({ key: `sense:${sense.key}`, name: sense.label, img: sense.img })),
-    ...member.effects.map((effect, index) => ({ key: `effect:${index}`, name: effect.name, img: effect.img })),
+    ...member.effects.map((effect, index) => ({
+      key: `effect:${index}`,
+      name: effect.name,
+      img: effect.img,
+      tooltip: effect.tooltip,
+    })),
   ];
 }
 

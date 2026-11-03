@@ -157,7 +157,29 @@ export function createItemDocuments(
   );
 }
 
-export type ActorWithLegacyEffects = Actor.Implementation & {
-  allApplicableEffects?: () => Promise<{ name: string; img: string }[]>;
-  getActiveEffects?: () => { name: string; img: string }[];
-};
+/** dnd4e additions to an active effect's system data. */
+export interface Dnd4eEffectSystem {
+  durationType?: string;
+  dots?: { amount?: string; types?: Iterable<string> }[];
+}
+
+/** Single documented cast point for dnd4e effect system data. */
+export function getDnd4eEffectSystem(effect: ActiveEffect.Implementation): Dnd4eEffectSystem {
+  return effect.system as Dnd4eEffectSystem;
+}
+
+/** dnd4e getters and prepared data on ActiveEffect4e that fvtt-types does not know. */
+export interface Dnd4eEffectExtras {
+  duration?: { label?: string | null };
+  keywords?: { string?: string };
+}
+
+export function getDnd4eEffectExtras(effect: ActiveEffect.Implementation): Dnd4eEffectExtras {
+  return effect as unknown as Dnd4eEffectExtras;
+}
+
+/** The item's description HTML (`system.description.value`, falling back to the chat text). */
+export function readItemDescription(item: Item.Implementation): string {
+  const system = item.system as { description?: { value?: string; chat?: string } };
+  return system.description?.value || system.description?.chat || "";
+}
